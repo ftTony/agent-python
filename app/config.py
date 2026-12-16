@@ -7,6 +7,10 @@ BASE_DIR = Path(__file__).parent.parent.joinpath(".env").resolve()
 
 class Settings(BaseSettings):
     DATABASE_URL: str = "mysql+pymysql://root:qstock123@localhost:3306/lab"
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRATION_HOURS: int = 24
+
     model_config: SettingsConfigDict = SettingsConfigDict(
         env_file=BASE_DIR / ".env", env_file_encoding="utf-8"
     )

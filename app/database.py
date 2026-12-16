@@ -6,11 +6,11 @@ from datetime import datetime
 engine = create_engine(settings.DATABASE_URL)
 
 # 数据库session会话的连接工厂
-SessionLocal = sessionmaker(autocommit=False, autoflush=False)
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 
 def get_db():
-    db = SessionLocal(bind=engine)
+    db = SessionLocal()
     try:
         yield db
     finally:
