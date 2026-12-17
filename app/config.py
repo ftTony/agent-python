@@ -1,8 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
-BASE_DIR = Path(__file__).parent.parent.joinpath(".env").resolve()
-# 后端项目的根路径
+BASE_DIR = Path(__file__).resolve().parent
 
 
 class Settings(BaseSettings):

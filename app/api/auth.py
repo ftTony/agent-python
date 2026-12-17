@@ -4,8 +4,10 @@ from app.database import get_db
 from sqlalchemy.orm import Session
 from app.models.user import User
 from app.schemas.user import UserResponse
+from app.utils.password import verify_password
+from app.utils.jwt import create_access_token
 
-router = APIRouter(prefix="/api/auth", tags=["权限验证"])
+router = APIRouter(prefix="/auth", tags=["权限验证"])
 
 
 @router.post("/login")
@@ -14,10 +16,17 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     用户登录
     """
     user = db.query(User).filter(User.username == data.username).first()
-    if not user or user.password != data.password:
+    token = create_access_token(user.id)  # 创建JWT访问令牌
+    if not user or not verify_password(data.password, user.password):
         return {"code": 400, "message": "账号或密码错误"}
+    # 验证帐号的状态
+    if not user.is_active != 1:
+        return {"code": 400, "message": "账号已被禁用"}
     return {
         "code": 200,
         "message": "登录成功",
-        "data": UserResponse.model_validate(user).model_dump(),
+        "data": {
+            "token": token,
+            "user": UserResponse.model_validate(user).model_dump(),
+        },
     }
