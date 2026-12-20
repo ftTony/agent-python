@@ -11,3 +11,9 @@ class LoginRequest(BaseModel):
 class LoginResponse(BaseModel):
     token: str
     user: UserResponse
+
+
+class RegistRequest(BaseModel):
+    username: str
+    password: str
+    name: str

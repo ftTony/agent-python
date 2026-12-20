@@ -9,11 +9,19 @@ from app.common.exceptions import (
     validation_exception_handler,
     global_exception_handler,
 )
+from starlette.middleware.cors import CORSMiddleware
 
 Base.metadata.create_all(bind=engine)  # 自动帮我们创建数据库和数据库表
 
 app = FastAPI()
 app.include_router(api)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.add_exception_handler(BusinessException, business_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
