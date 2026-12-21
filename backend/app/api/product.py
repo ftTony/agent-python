@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Path, Query
+from pydantic import BaseModel
+from decimal import Decimal
 
 router = APIRouter(prefix="/product", tags=["权限验证"])
 
@@ -25,7 +27,7 @@ products = [
         "id": 1,
         "category_id": 1,
         "name": "矿泉水",
-        "price": "3.5",
+        "price": 3.5,
         "stock": 100,
         "shelf_status": True,
         "create_time": "2026-10-13 10:00:00",
@@ -34,7 +36,7 @@ products = [
         "id": 2,
         "category_id": 1,
         "name": "可乐",
-        "price": "5",
+        "price": 5.0,
         "stock": 80,
         "shelf_status": True,
         "create_time": "2026-10-13 10:00:00",
@@ -43,7 +45,7 @@ products = [
         "id": 3,
         "category_id": 2,
         "name": "USB 数据线",
-        "price": "19.9",
+        "price": 19.9,
         "stock": 0,
         "shelf_status": True,
         "create_time": "2026-10-13 10:00:00",
@@ -95,3 +97,19 @@ def read_product(
         "page": page,
         "page_size": page_size,
     }
+
+
+class ProductCreat(BaseModel):
+    """新增商品客户端"""
+
+    category_id: int
+    name: str
+    price: Decimal
+    stock: int = 0
+    shelf_status: bool = True
+
+
+@router.post("/v2")
+def read_product2(payload: ProductCreat):
+    """接收商品新增的数据，暂时先返回校验后数据"""
+    return payload.model_dump()
