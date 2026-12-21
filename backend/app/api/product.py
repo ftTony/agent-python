@@ -56,6 +56,11 @@ def hello():
     return {"message": "Hello world"}
 
 
+@router.get("/count")
+def get_products_count():
+    return {"count": len(products)}
+
+
 @router.get("/{product_id}")
 def read_product(product_id: int = Path(gt=0)):
     for product in products:
@@ -64,12 +69,28 @@ def read_product(product_id: int = Path(gt=0)):
 
 
 @router.get("/")
-def read_product(page: int = 1, page_size: int = 2):
+def read_product(
+    page: int = Query(default=1, ge=1, description="页码，从1开始"),
+    page_size: int = Query(default=2, ge=1, le=100, description="每页的条数，默认是2"),
+    keywords: str | None = Query(
+        default=None, max_length=50, description="查询关键字，根据商品名称筛选"
+    ),
+):
     """接收页码和每页的条数"""
+    print(keywords)
+    filter_products = products
+    if keywords and keywords.strip():
+        search_text = keywords.strip().lower()
+        filter_products = []
+        for product in products:
+            if search_text in product["name"].lower():  # 根据输入的关键字 匹配商品名称
+                filter_products.append(product)
+
     start = (page - 1) * page_size
     end = start + page_size
     return {
-        "item": products[start:end],
+        # "filter_products": filter_products,
+        "item": filter_products,
         "total": len(products),
         "page": page,
         "page_size": page_size,
