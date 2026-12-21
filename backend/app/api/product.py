@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Path, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from decimal import Decimal
 
 router = APIRouter(prefix="/product", tags=["权限验证"])
@@ -102,7 +102,7 @@ def read_product(
 class ProductCreat(BaseModel):
     """新增商品客户端"""
 
-    category_id: int
+    category_id: int = Field(gt=0, description="商品分类的ID，必须是一些事数")
     name: str
     price: Decimal
     stock: int = 0
