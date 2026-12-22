@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, Field
 from decimal import Decimal
+from typing import Annotated,Literal
+from collections.abc import Iterator,AsyncIterable
+from fastapi.sse import EventSourceResponse
 
 router = APIRouter(prefix="/product", tags=["权限验证"])
 
@@ -113,3 +116,49 @@ class ProductCreat(BaseModel):
 def read_product2(payload: ProductCreat):
     """接收商品新增的数据，暂时先返回校验后数据"""
     return payload.model_dump()
+
+
+class FilterParams(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    limit: int = Field(default=100, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
+    order_by: Literal["created_at", "updated_at"] = "created_at"
+    tags: list[str] = []
+
+
+class Item(BaseModel):
+    name: str
+    description: str | None
+
+
+items = [
+    Item(name="Plumbus", description="A multi-purpose household device."),
+    Item(name="Portal Gun", description="A portal opening device."),
+    Item(name="Meeseeks Box", description="A box that summons a Meeseeks."),
+]
+
+
+# 静态路径必须写在 /items/{item_id} 前面，否则 "stream" 会被当成 item_id
+@router.get("/items/stream", response_class=EventSourceResponse)
+async def sse_items() -> AsyncIterable[Item]:
+    for item in items:
+        yield item
+
+
+@router.get("/items/")
+async def read_items_filter(
+    filter_query: Annotated[FilterParams, Query()],
+):
+    return filter_query
+
+
+@router.get("/items/{item_id}")
+async def read_items(
+    item_id: Annotated[int, Path(title="The ID of the item to get", gt=0, le=1000)],
+    q: str,
+):
+    results = {"item_id": item_id}
+    if q:
+        results.update({"q": q})
+    return results
