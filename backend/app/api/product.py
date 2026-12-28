@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel, Field, HttpUrl
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -106,15 +106,32 @@ class ProductCreat(BaseModel):
     """新增商品客户端"""
 
     category_id: int = Field(gt=0, description="商品分类的ID，必须是一些事数")
-    name: str
-    price: Decimal
-    stock: int = 0
-    shelf_status: bool = True
+    name: str = Field(
+        min_length=1, max_length=50, description="商品名称必填，不超过50个字符"
+    )
+    price: Decimal = Field(
+        ge=0, decimal_places=2, max_digits=8, description="商品价格，保留2位"
+    )
+    stock: int = Field(default=0, ge=0, description="库存不小于0")
+    shelf_status: bool = Field(default=True, description="上架状态")
 
 
 @router.post("/v2")
 def read_product2(payload: ProductCreat):
     """接收商品新增的数据，暂时先返回校验后数据"""
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="商品的名称不能为空")
+    # id_exsits = False
+    # for category in categories:
+    #     if payload.category_id == category["id"]:
+    #         id_exsits = True
+    #         break
+
+    # if not id_exsits:
+    #     raise HTTPException(status_code=400, detail="分类id不存在")
+    if not any(payload.category_id == category["id"] for category in categories):
+        raise HTTPException(status_code=400, detail="分类id不存在")
     return payload.model_dump()
 
 
