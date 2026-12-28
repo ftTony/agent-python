@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Path, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 from decimal import Decimal
-from typing import Annotated,Literal
-from collections.abc import Iterator,AsyncIterable
+from typing import Annotated, Literal
+from collections.abc import Iterator, AsyncIterable
 from fastapi.sse import EventSourceResponse
 
 router = APIRouter(prefix="/product", tags=["权限验证"])
@@ -161,4 +161,24 @@ async def read_items(
     results = {"item_id": item_id}
     if q:
         results.update({"q": q})
+    return results
+
+
+class Image(BaseModel):
+    url: HttpUrl
+    name: str
+
+
+class Item1(BaseModel):
+    name: str
+    description: str | None = None
+    price: float
+    tax: float | None = None
+    tags: set[str] = set()
+    image: Image | None = None
+
+
+@router.put("/items1/{item_id}")
+async def update_item(item_id: int, item: Item):
+    results = {"item_id": item_id, "item": item}
     return results
