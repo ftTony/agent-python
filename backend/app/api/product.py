@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel, Field, HttpUrl
 from decimal import Decimal
@@ -68,9 +69,10 @@ def get_products_count():
 
 @router.get("/{product_id}")
 def read_product(product_id: int = Path(gt=0)):
-    for product in products:
-        if product_id == product["id"]:
-            return product
+    # for product in products:
+    #     if product_id == product["id"]:
+    #         return product
+    return get_product_or_404((product_id))
 
 
 @router.get("/")
@@ -102,7 +104,7 @@ def read_product(
     }
 
 
-class ProductCreat(BaseModel):
+class ProductCreate(BaseModel):
     """新增商品客户端"""
 
     category_id: int = Field(gt=0, description="商品分类的ID，必须是一些事数")
@@ -116,8 +118,31 @@ class ProductCreat(BaseModel):
     shelf_status: bool = Field(default=True, description="上架状态")
 
 
+class ProductUpdate(BaseModel):
+    """商品客户端局部修改"""
+
+    category_id: int | None = Field(
+        default=None, gt=0, description="商品分类的ID，必须是一些事数"
+    )
+    name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=50,
+        description="商品名称必填，不超过50个字符",
+    )
+    price: Decimal | None = Field(
+        default=None,
+        ge=0,
+        decimal_places=2,
+        max_digits=8,
+        description="商品价格，保留2位",
+    )
+    stock: int | None = Field(default=None, ge=0, description="库存不小于0")
+    shelf_status: bool | None = Field(default=None, description="上架状态")
+
+
 @router.post("/v2")
-def read_product2(payload: ProductCreat):
+def create_product2(payload: ProductCreate):
     """接收商品新增的数据，暂时先返回校验后数据"""
     name = payload.name.strip()
     if not name:
@@ -132,7 +157,60 @@ def read_product2(payload: ProductCreat):
     #     raise HTTPException(status_code=400, detail="分类id不存在")
     if not any(payload.category_id == category["id"] for category in categories):
         raise HTTPException(status_code=400, detail="分类id不存在")
-    return payload.model_dump()
+    payload.name = name
+    next_id = max((product["id"] for product in products), default=0) + 1
+    payload.model_dump()
+    product = {
+        **payload.model_dump(),
+        "id": next_id,
+        "create_time": datetime.now(timezone(timedelta(hours=8))).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        ),
+    }  # **解构
+    products.append((product))
+    return products
+
+
+def get_product_or_404(product_id: int):
+    """"""
+    product = next((item for item in products if item["id"] == product_id), None)
+    if product is None:
+        raise HTTPException(status_code=404, detail="商品不存在")
+    return product
+
+
+@router.patch("/{product_id}")
+def update_product(payload: ProductUpdate, product_id: int = Path(gt=0)):
+    """接收商品修改字段的数据，更新对应的商品字段数据，返回修改后的商品数据"""
+    # 确认商品是否存在
+    product = get_product_or_404(product_id)
+    # 看下本次提交的数据有无新增的字段需要改动
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(status_code=400, detail="至少提交一个需要修改")
+    for field, value in changes.items():
+        if value is None:
+            # 判断客户端是否提交了 值为None
+            raise HTTPException(status_code=400, detail=f"{field}的值不允许为 null")
+    if "name" in changes:
+        changes["name"] = changes["name"].strip()  # 去掉空格
+        if not changes["name"]:
+            raise HTTPException(status_code=400, detail="商品名称不能为空")
+
+    if "category_id" in changes:
+        if not any(category["id"] == changes["category_id"] for category in categories):
+            raise HTTPException(status_code=400, detail="商品分类不存在")
+
+    product.update(changes)
+    return product
+
+
+@router.delete("/{product_id}")
+def delete_product(product_id: int):
+    """根据商品ID删除商品"""
+    product = get_product_or_404(product_id)
+    products.remove(product)
+    return {"message": "商品删除成功！"}
 
 
 class FilterParams(BaseModel):
